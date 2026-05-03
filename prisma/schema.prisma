@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ScanSourceType {
+  DIRECT_SNIPPET
+  CI_CD_WEBHOOK
+}
+
+enum ScanStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum SeverityLevel {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+model Project {
+  id             String     @id @default(uuid()) @db.Uuid
+  name           String
+  repoUrl        String     @map("repo_url")
+  githubApiToken String?    @map("github_api_token")
+  webhookSecret  String?    @map("webhook_secret")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at")
+  scanTasks      ScanTask[]
+
+  @@map("projects")
+}
+
+model ScanTask {
+  id              String          @id @default(uuid()) @db.Uuid
+  projectId       String?         @map("project_id") @db.Uuid
+  project         Project?        @relation(fields: [projectId], references: [id])
+  sourceType      ScanSourceType  @map("source_type")
+  language        String?
+  sourceReference String          @map("source_reference")
+  status          ScanStatus      @default(PENDING)
+  errorMessage    String?         @map("error_message")
+  pdfReportUrl    String?         @map("pdf_report_url")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  completedAt     DateTime?       @map("completed_at")
+  vulnerabilities Vulnerability[]
+
+  @@map("scan_tasks")
+}
+
+model Vulnerability {
+  id                String        @id @default(uuid()) @db.Uuid
+  scanTaskId        String        @map("scan_task_id") @db.Uuid
+  scanTask          ScanTask      @relation(fields: [scanTaskId], references: [id])
+  vulnerabilityType String        @map("vulnerability_type")
+  severity          SeverityLevel
+  description       String
+  filePath          String?       @map("file_path")
+  lineNumber        Int?          @map("line_number")
+  remediationCode   String?       @map("remediation_code")
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  @@map("vulnerabilities")
+}
