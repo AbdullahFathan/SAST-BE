@@ -3,6 +3,8 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 
+import { ENV } from './config/env.config';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
@@ -10,15 +12,16 @@ async function bootstrap() {
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.RMQ,
     options: {
-      urls: [process.env.RABBITMQ_URL || 'amqp://localhost:5672'],
+      urls: [ENV.RABBITMQ_URL],
       queue: 'scan_queue',
+      noAck: false,
       queueOptions: {
-        durable: true
+        durable: true,
       },
     },
   });
 
   await app.startAllMicroservices();
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(ENV.PORT);
 }
 bootstrap();
